@@ -9,6 +9,7 @@ import { Inspect } from './pages/Inspect';
 import { Wallet } from './pages/Wallet';
 import { applyTheme, followThemeChanges } from './theme';
 import { setSurface, startPanel, subscribe, Surface, View, viewStack } from './view';
+import { startWalletConnect } from './components/WalletConnect';
 
 applyTheme();
 followThemeChanges();
@@ -68,7 +69,11 @@ const root = createRoot(document.getElementById('root')!);
 detectSurface().then(async (surface) => {
   const panel = surface === 'panel';
   setSurface(surface);
-  if (panel) await startPanel();
+  if (panel) {
+    await startPanel();
+    // The Fireblocks profile's WalletConnect sessions live in the side panel.
+    startWalletConnect().catch(() => undefined);
+  }
   root.render(
     <StrictMode>
       <AppContext>{panel ? <PanelRoot /> : <Root />}</AppContext>

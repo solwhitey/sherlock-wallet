@@ -17,8 +17,8 @@ The Chrome Web Store has an older version without the inspector. Get this one pr
 
 ### Prebuilt
 
-1. Download [`sherlock-wallet-0.1.2.zip`](https://github.com/solwhitey/sherlock-wallet/releases/download/v0.1.2/sherlock-wallet-0.1.2.zip) from the [v0.1.2 release](https://github.com/solwhitey/sherlock-wallet/releases/tag/v0.1.2) and unzip it.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and select the unzipped **`sherlock-wallet-0.1.2`** folder.
+1. Download [`sherlock-wallet-0.1.3.zip`](https://github.com/solwhitey/sherlock-wallet/releases/download/v0.1.3/sherlock-wallet-0.1.3.zip) from the [v0.1.3 release](https://github.com/solwhitey/sherlock-wallet/releases/tag/v0.1.3) and unzip it.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and select the unzipped **`sherlock-wallet-0.1.3`** folder.
 
 ### From source
 
@@ -76,6 +76,23 @@ For development, `npx pnpm@10 start` rebuilds into `dist` on every change; load 
 - Opens in Chrome's side panel or as a popup, your choice (the header button switches in one click; also in Settings). In the side panel, connection and signing requests show inside it, next to the dapp, with Back returning to where you were; when Chrome does not allow opening the panel (no click behind the request), or in popup mode, a request window opens instead
 - Wallet view for any address: open Jupiter positions (Perps, Predict, Lend, limit orders, DCA) and activity (transactions, Predict fills and failures, Perps trades); every row replays its transaction in the inspector
 - Use any Solana address on any wallet-standard dApp: `signTransaction`, `signAndSendTransaction`, `signAndSendAllTransactions` and `signMessage` all open the inspector (and are always rejected — Sherlock holds no keys)
+- Wallet profiles (Settings → Wallet profile): Sherlock presents itself as a given kind of wallet, so a dapp's per-wallet code paths can be tested without the real wallet. Reload the dapp tab after switching. Sherlock still never signs: every request opens the inspector, then gets the profile's answer.
+
+  | Profile | What the dapp sees |
+  | --- | --- |
+  | Sherlock | "Sherlock Wallet": legacy, v0, v1; signMessage; one prompt for a batch |
+  | Hot wallet · v1 + v0 | "Phantom" (also `window.phantom.solana`): legacy, v0, v1; signMessage |
+  | Hot wallet · v1 + rewrite | Same; the inspector notes the compute budget and Lighthouse changes the real wallet makes |
+  | Hot wallet · v0 only | "Phantom": legacy and v0; an undeclared v1 fails at once (-32602) |
+  | Hot wallet · v1 rejected | "Phantom", declares v1 but fails v1 at once with -32603, so the dapp falls back to v0 |
+  | Ledger direct | "Ledger": legacy and v0, no signMessage, one transaction at a time; the inspector shows whether `refreshBlockhash` would refresh the blockhash (not when already co-signed) |
+  | Ledger via extension | "Phantom": legacy and v0, no signMessage, one at a time, ignores `refreshBlockhash` |
+  | SquadsX multisig | "SquadsX": `fuse:getEphemeralSigners`, legacy and v0, no signMessage or signAndSend, refuses batches (4200) |
+  | Fireblocks (WalletConnect) | A WalletConnect peer named "Fireblocks", which puts the dapp in durable-nonce mode. In the side panel, add a Reown project ID, then paste the dapp's `wc:` link. The inspector shows the size the nonce instruction would add |
+  | Privy embedded | "Privy Wallet": answers at once, while the inspector still shows the request |
+  | Legacy adapter only | No Wallet Standard wallet, only `window.phantom.solana` (legacy and v0) |
+
+  Every profile can also take a custom name, an answer delay (to let a blockhash expire), and an answer type: user rejection (4001), wallet error (-32603) or no answer. Profiles that use the Phantom name expose `window.phantom.solana` only when the real Phantom is not installed: disable it in that Chrome profile. Test: `scripts/e2e/profiles.cjs`
 - Simulation in the popup, re-run every 5 seconds against the current chain state (stale blockhashes are replaced):
   - balance changes for the impersonated address, in tokens and USD, and for every other owner touched (pools, vaults)
   - fees (base, priority, Jito tips), rent locked and reclaimed, compute used against the limit, loaded account data

@@ -1,3 +1,5 @@
+import type { WalletContext } from '../utils/profiles';
+
 // Every sign request a dapp makes is recorded here so the inspector can load it by id and so it
 // can be reopened later from the history list. Bytes are stored base64-encoded.
 export type InspectRequest = {
@@ -12,6 +14,8 @@ export type InspectRequest = {
   createdAt: number;
   transactions?: string[];
   message?: string;
+  // The wallet profile Sherlock presented to the dapp (see utils/profiles.ts).
+  wallet?: WalletContext;
 };
 
 const HISTORY_KEY = 'requests';

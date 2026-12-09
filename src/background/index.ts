@@ -4,6 +4,7 @@ import { toBase64 } from '../messages/bytes';
 import { asyncState } from '../utils/asyncState';
 import { DisplayMode, getDisplayMode, onDisplayModeChange, uiPagePath } from '../utils/displayMode';
 import { openPopup, PopupHandle, trackPopup } from '../utils/popup';
+import { sanitizeWalletContext } from '../utils/profiles';
 import { clearHistory, getHistory, getRequest, saveRequest } from './requests';
 import { addAccount, getAccounts, removeAccount } from './storage';
 
@@ -278,6 +279,24 @@ chrome.runtime.onConnect.addListener((port) => {
       await open('inspect', { request: saved.id });
       return saved.id;
     });
+    // WalletConnect requests (Fireblocks profile, see ui/walletconnect.ts): shown in this panel, and
+    // answered by the panel once the inspector closes.
+    rpc.exposeMethod('inspectWalletConnect', async ([{ method, address, origin, transactions, wallet }]) => {
+      if (!Array.isArray(transactions) || !transactions.every((t) => typeof t === 'string'))
+        throw new Error('bad request');
+      return inspect(
+        undefined,
+        { windowId: panelWindow, panelOpening: Promise.resolve(false) },
+        {
+          kind: 'transactions',
+          method: method === 'signAndSendTransaction' ? 'signAndSendTransaction' : 'signTransaction',
+          address: String(address),
+          origin: typeof origin === 'string' ? `WalletConnect · ${origin}` : 'WalletConnect',
+          transactions,
+          wallet: sanitizeWalletContext(wallet),
+        }
+      );
+    });
     rpc.exposeMethod('openRequest', async ([id]) => {
       await open('inspect', { request: id });
     });
@@ -342,7 +361,7 @@ chrome.runtime.onConnect.addListener((port) => {
       if (origin) await setApproved(origin, false);
     });
 
-    rpc.exposeMethod('inspectTransactions', async ([{ method, address, transactions, chain, key }]) =>
+    rpc.exposeMethod('inspectTransactions', async ([{ method, address, transactions, chain, key, wallet }]) =>
       inspect(
         key,
         { windowId: dappWindow, panelOpening: tryOpenPanel(dappWindow) },
@@ -353,15 +372,23 @@ chrome.runtime.onConnect.addListener((port) => {
           chain,
           origin,
           transactions: (transactions as Uint8Array[]).map(toBase64),
+          wallet: sanitizeWalletContext(wallet),
         }
       )
     );
 
-    rpc.exposeMethod('inspectMessage', async ([{ address, message, key }]) =>
+    rpc.exposeMethod('inspectMessage', async ([{ address, message, key, wallet }]) =>
       inspect(
         key,
         { windowId: dappWindow, panelOpening: tryOpenPanel(dappWindow) },
-        { kind: 'message', method: 'signMessage', address, origin, message: toBase64(message) }
+        {
+          kind: 'message',
+          method: 'signMessage',
+          address,
+          origin,
+          message: toBase64(message),
+          wallet: sanitizeWalletContext(wallet),
+        }
       )
     );
 

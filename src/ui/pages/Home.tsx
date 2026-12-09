@@ -14,6 +14,15 @@ import { getTheme, setTheme, ThemeChoice } from '../theme';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { JUP_KEY_STORAGE } from '../../sim/jupApi';
 import { DisplayMode, getDisplayMode, setDisplayMode, uiPagePath } from '../../utils/displayMode';
+import {
+  getWalletSettings,
+  profileById,
+  PROFILES,
+  ResponseKind,
+  setWalletSettings,
+  WalletSettings,
+} from '../../utils/profiles';
+import { WalletConnectCard } from '../components/WalletConnect';
 import { currentSurface } from '../view';
 
 type View = 'home' | 'add' | 'settings';
@@ -117,6 +126,91 @@ const DisplayModeSetting: FC = () => {
           { id: 'popup', label: 'Popup' },
         ]}
       />
+    </div>
+  );
+};
+
+const RESPONSES: { id: ResponseKind; label: string }[] = [
+  { id: 'reject', label: 'Reject' },
+  { id: 'error', label: 'Error' },
+  { id: 'hang', label: 'No answer' },
+];
+
+const WalletProfileSetting: FC = () => {
+  const [settings, setState] = useState<WalletSettings>();
+  const [delay, setDelay] = useState('');
+  useEffect(() => {
+    getWalletSettings().then((s) => {
+      setState(s);
+      setDelay(s.delayMs ? String(s.delayMs / 1000) : '');
+    });
+  }, []);
+  if (!settings) return null;
+  const update = (patch: Partial<WalletSettings>) => {
+    const next = { ...settings, ...patch };
+    setState(next);
+    setWalletSettings(next);
+  };
+  const profile = profileById(settings.profile);
+  return (
+    <div>
+      <h2 className="text-lg font-semibold">Wallet profile</h2>
+      <p className="mb-2 text-xs text-ink-2">
+        The wallet dapps see: name, versions, features and failure modes. Reload the dapp tab after a change. Sherlock
+        never signs.
+      </p>
+      <div className="-mx-3">
+        {PROFILES.map((p) => (
+          <Row key={p.id} onClick={() => update({ profile: p.id, name: '' })} selected={settings.profile === p.id}>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">{p.label}</div>
+              <div className="text-xs text-ink-2">{p.summary}</div>
+            </div>
+            {settings.profile === p.id ? <CheckIcon size={18} /> : null}
+          </Row>
+        ))}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="caps mb-1 block">Name</span>
+          <input
+            className="field text-xs"
+            placeholder={profile.name}
+            value={settings.name}
+            onChange={(e) => update({ name: e.target.value })}
+          />
+        </label>
+        <label className="block">
+          <span className="caps mb-1 block">Answer delay (s)</span>
+          <input
+            className="field mono text-xs"
+            inputMode="decimal"
+            placeholder="0"
+            value={delay}
+            onChange={(e) => {
+              setDelay(e.target.value);
+              const seconds = Number(e.target.value || 0);
+              if (Number.isFinite(seconds) && seconds >= 0) update({ delayMs: Math.round(seconds * 1000) });
+            }}
+          />
+        </label>
+      </div>
+      <div className="mt-3">
+        <span className="caps mb-1 block">Sign requests get</span>
+        <Segmented<ResponseKind>
+          value={settings.response}
+          onChange={(response) => update({ response })}
+          items={RESPONSES}
+        />
+        <p className="mt-1.5 text-xs text-ink-2">
+          {settings.response === 'reject'
+            ? 'A user rejection (code 4001).'
+            : settings.response === 'error'
+              ? 'An internal wallet error (code -32603).'
+              : 'Nothing: the request stays pending.'}
+        </p>
+      </div>
+      {profile.walletConnect ? <WalletConnectCard /> : null}
     </div>
   );
 };
@@ -225,6 +319,8 @@ const Settings: FC<{ onBack: () => void }> = ({ onBack }) => {
             </p>
           ) : null}
         </div>
+
+        <WalletProfileSetting />
 
         <JupiterKey />
 

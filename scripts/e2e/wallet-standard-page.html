@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>wallet-standard test page</title>
+<script>
+window.__wallets = [];
+const api = { register: (...ws) => { for (const w of ws) window.__wallets.push(w); return () => {}; } };
+window.addEventListener('wallet-standard:register-wallet', (e) => e.detail(api));
+window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: api }));
+</script></head><body>test page</body></html>

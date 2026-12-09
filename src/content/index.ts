@@ -1,8 +1,10 @@
 import { CONTENT_PORT_NAME } from '../messages';
+import { getWalletSettings, SETTINGS_ATTRIBUTE } from '../utils/profiles';
 import { inject } from './utils';
 
 const windowScript = new URL('./window.ts', import.meta.url);
-inject(windowScript.href);
+// The page script reads the wallet profile from its own <script> tag (see utils/profiles.ts).
+getWalletSettings().then((settings) => inject(windowScript.href, { [SETTINGS_ATTRIBUTE]: JSON.stringify(settings) }));
 
 // Requests from the dapp that open a Sherlock window. They are kept until answered so that, if the
 // extension's service worker restarts meanwhile, they can be sent again to the new one (which

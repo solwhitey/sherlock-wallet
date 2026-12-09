@@ -29,6 +29,7 @@ import { AddressAvatar, Button, Dot, IconButton, Pill, Segmented, Switch } from 
 import { rpc } from '../rpc';
 import { closeView, isPanel } from '../view';
 import { BundleView } from '../inspect/Bundle';
+import { WalletStrip } from '../inspect/WalletStrip';
 import { ForkChange, ForkPanel, ForkStats, fundingSuggestion, looksUnfunded } from '../inspect/Fork';
 
 type WasmSvm = typeof import('../../sim/wasmSvm');
@@ -645,6 +646,7 @@ export const Inspect: FC = () => {
         {request === null ? (
           <p className="text-sm text-ink-2">{loadError ?? 'This request is no longer in the history.'}</p>
         ) : null}
+        {request?.wallet ? <WalletStrip wallet={request.wallet} analysis={latest?.a} /> : null}
         {request?.kind === 'message' ? <MessageView request={request} /> : null}
         {request?.kind === 'transactions' ? (
           <>

@@ -17,6 +17,24 @@ export function fromBase64(text: string): Uint8Array {
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
+export function base58Decode(text: string): Uint8Array {
+  const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let n = 0n;
+  for (const c of text) {
+    const i = ALPHABET.indexOf(c);
+    if (i < 0) throw new Error('invalid base58');
+    n = n * 58n + BigInt(i);
+  }
+  const out: number[] = [];
+  while (n > 0n) {
+    out.unshift(Number(n % 256n));
+    n /= 256n;
+  }
+  let zeros = 0;
+  while (zeros < text.length && text[zeros] === '1') zeros++;
+  return Uint8Array.from([...new Array(zeros).fill(0), ...out]);
+}
+
 export function base58Encode(bytes: Uint8Array): string {
   const digits = [0];
   for (const byte of bytes) {
